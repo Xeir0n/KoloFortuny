@@ -270,7 +270,7 @@ bool rozegrajRunde(vector<Gracz>& gracze, const Haslo& haslo,
                 return false;
         }
 
-        if (ukryte.find('_') == string::npos) {
+        if (ukryte == haslo.tekst) {
             cout << "GRATULACJE! Odkryto cale haslo: " << haslo.tekst << '\n';
             return true;
         }
