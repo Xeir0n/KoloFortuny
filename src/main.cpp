@@ -121,29 +121,29 @@ int losujLiczbe(int minimum, int maksimum, mt19937& generator) {
     return rozklad(generator);
 }
 
-Haslo wylosujHaslo(map<string, vector<string>>& baza, mt19937& generator) {
-    vector<string> kategorie;
-    for (const auto& wpis : baza) {
+Haslo wylosujHaslo(map<string, vector<string>>& bazaHasel, mt19937& generator) {
+    vector<string> dostepneKategorie;
+    for (const auto& wpis : bazaHasel) {
         if (!wpis.second.empty()) {
-            kategorie.push_back(wpis.first);
+            dostepneKategorie.push_back(wpis.first);
         }
     }
-    if (kategorie.empty()) {
+    if (dostepneKategorie.empty()) {
         return {"", ""};
     }
 
-    int indeksKategorii = losujLiczbe(0, static_cast<int>(kategorie.size()) - 1, generator);
-    string kategoria = kategorie[indeksKategorii];
-    vector<string>& hasla = baza[kategoria];
-    int indeksHasla = losujLiczbe(0, static_cast<int>(hasla.size()) - 1, generator);
-    Haslo wynik = {kategoria, hasla[indeksHasla]};
+    int indeksKategorii = losujLiczbe(0, static_cast<int>(dostepneKategorie.size()) - 1, generator);
+    string wylosowanaKategoria = dostepneKategorie[indeksKategorii];
+    vector<string>& haslaZKategorii = bazaHasel[wylosowanaKategoria];
+    int indeksHasla = losujLiczbe(0, static_cast<int>(haslaZKategorii.size()) - 1, generator);
+    Haslo wylosowaneHaslo = {wylosowanaKategoria, haslaZKategorii[indeksHasla]};
 
     // Usuwamy uzyte haslo z puli tej gry, wiec nie moze wrocic w kolejnej rundzie.
-    hasla.erase(hasla.begin() + indeksHasla);
-    if (hasla.empty()) {
-        baza.erase(kategoria);
+    haslaZKategorii.erase(haslaZKategorii.begin() + indeksHasla);
+    if (haslaZKategorii.empty()) {
+        bazaHasel.erase(wylosowanaKategoria);
     }
-    return wynik;
+    return wylosowaneHaslo;
 }
 
 int losujPole(mt19937& generator) {
@@ -152,14 +152,14 @@ int losujPole(mt19937& generator) {
     return kolo[indeks];
 }
 
-string ukryjHaslo(const string& haslo) {
-    string ukryte = haslo;
-    for (char& znak : ukryte) {
+string ukryjHaslo(const string& tekstHasla) {
+    string plansza = tekstHasla;
+    for (char& znak : plansza) {
         if (znak != ' ') {
             znak = '_';
         }
     }
-    return ukryte;
+    return plansza;
 }
 
 char wczytajLitere(const string& wykorzystane) {
@@ -179,11 +179,11 @@ char wczytajLitere(const string& wykorzystane) {
     }
 }
 
-int odkryjLitere(const string& haslo, string& ukryte, char litera) {
+int odkryjLitere(const string& tekstHasla, string& plansza, char litera) {
     int wystapienia = 0;
-    for (size_t i = 0; i < haslo.size(); i++) {
-        if (haslo[i] == litera) {
-            ukryte[i] = litera;
+    for (size_t i = 0; i < tekstHasla.size(); i++) {
+        if (tekstHasla[i] == litera) {
+            plansza[i] = litera;
             wystapienia++;
         }
     }
@@ -201,16 +201,16 @@ void wyswietlWyniki(const vector<Gracz>& gracze) {
     }
 }
 
-bool rozegrajRunde(vector<Gracz>& gracze, const Haslo& haslo,
+bool rozegrajRunde(vector<Gracz>& gracze, const Haslo& hasloRundy,
                   int pierwszyGracz, mt19937& generator) {
-    string ukryte = ukryjHaslo(haslo.tekst);
+    string plansza = ukryjHaslo(hasloRundy.tekst);
     string wykorzystane;
     int aktualnyGracz = pierwszyGracz;
     int liczbaGraczy = static_cast<int>(gracze.size());
 
     while (true) {
-        cout << "\nKategoria: " << haslo.kategoria << "\nHaslo: ";
-        for (char znak : ukryte) {
+        cout << "\nKategoria: " << hasloRundy.kategoria << "\nHaslo: ";
+        for (char znak : plansza) {
             cout << znak << ' ';
         }
         cout << "\nWykorzystane litery: " << wykorzystane << '\n';
@@ -240,7 +240,7 @@ bool rozegrajRunde(vector<Gracz>& gracze, const Haslo& haslo,
                     return false;
                 }
                 wykorzystane += litera;
-                int wystapienia = odkryjLitere(haslo.tekst, ukryte, litera);
+                int wystapienia = odkryjLitere(hasloRundy.tekst, plansza, litera);
                 if (wystapienia > 0) {
                     int zdobytePunkty = pole * wystapienia;
                     gracze[aktualnyGracz].punkty += zdobytePunkty;
@@ -257,8 +257,8 @@ bool rozegrajRunde(vector<Gracz>& gracze, const Haslo& haslo,
                 if (odpowiedz.empty()) {
                     return false;
                 }
-                if (naDuzeLitery(odpowiedz) == haslo.tekst) {
-                    cout << "GRATULACJE! Haslo odgadniete: " << haslo.tekst << '\n';
+                if (naDuzeLitery(odpowiedz) == hasloRundy.tekst) {
+                    cout << "GRATULACJE! Haslo odgadniete: " << hasloRundy.tekst << '\n';
                     return true;
                 }
                 cout << "Bledne haslo. Tracisz kolejke.\n";
@@ -270,8 +270,8 @@ bool rozegrajRunde(vector<Gracz>& gracze, const Haslo& haslo,
                 return false;
         }
 
-        if (ukryte == haslo.tekst) {
-            cout << "GRATULACJE! Odkryto cale haslo: " << haslo.tekst << '\n';
+        if (plansza == hasloRundy.tekst) {
+            cout << "GRATULACJE! Odkryto cale haslo: " << hasloRundy.tekst << '\n';
             return true;
         }
     }
@@ -319,12 +319,12 @@ int main() {
 
     random_device zrodlo;
     mt19937 generator(zrodlo());
-    map<string, vector<string>> baza = utworzBazeHasel();
+    map<string, vector<string>> bazaHasel = utworzBazeHasel();
     int ukonczoneRundy = 0;
 
     for (int nrRundy = 1; nrRundy <= liczbaRund; nrRundy++) {
-        Haslo haslo = wylosujHaslo(baza, generator);
-        if (haslo.tekst.empty()) {
+        Haslo hasloRundy = wylosujHaslo(bazaHasel, generator);
+        if (hasloRundy.tekst.empty()) {
             cout << "Brak kolejnych hasel w bazie.\n";
             break;
         }
@@ -332,7 +332,7 @@ int main() {
         wyswietlWyniki(gracze);
         // Kazda kolejna runde zaczyna nastepny gracz; punkty zostaja w wektorze.
         int pierwszyGracz = (nrRundy - 1) % static_cast<int>(gracze.size());
-        if (!rozegrajRunde(gracze, haslo, pierwszyGracz, generator)) {
+        if (!rozegrajRunde(gracze, hasloRundy, pierwszyGracz, generator)) {
             break;
         }
         ukonczoneRundy++;
